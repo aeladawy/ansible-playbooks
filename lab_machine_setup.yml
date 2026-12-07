@@ -124,6 +124,7 @@
       tags:
         - update packages
 
+    # reboot only if required
     - name: Check if reboot is required
       ansible.builtin.command:
         cmd: needs-restarting -r
