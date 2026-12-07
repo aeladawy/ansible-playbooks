@@ -60,6 +60,7 @@
           - chrony
           - tar
           - wget
+          - dnf-utils
           - policycoreutils-python-utils
           - "{{ 'plocate' if (ansible_distribution_major_version | int >= 10) else 'mlocate' }}"
       
@@ -106,16 +107,35 @@
 
       when: is_containerized is defined and is_containerized | bool
 
+    #- name: Upgrade all packages
+    #  ansible.builtin.yum:
+    #    name: '*'
+    #    state: latest
+    #  notify:
+    #    - reboot the machine
+    #  tags:
+    #    - update packages
+    #    - reboot
+
     - name: Upgrade all packages
       ansible.builtin.yum:
         name: '*'
         state: latest
+      tags:
+        - update packages
+
+    - name: Check if reboot is required
+      ansible.builtin.command:
+        cmd: needs-restarting -r
+      register: reboot_required
+      changed_when: reboot_required.rc == 1
+      failed_when: reboot_required.rc not in [0, 1]
       notify:
         - reboot the machine
       tags:
         - update packages
         - reboot
-
+        
   handlers:
     - name: reboot the machine
       ansible.builtin.reboot:
